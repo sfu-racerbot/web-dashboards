@@ -2,10 +2,10 @@
 
 > **Who this is for:** anyone who wants to look at a car's topics, parameters and services from a browser through the site's Advanced dashboard (for SFU Racerbot, dashboard.sfuracerbot.ca), or who is about to change what the bridge allows.
 > **Read first:** [concepts.md](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/concepts.md) for what a [node](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/glossary.md#node), [topic](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/glossary.md#topic) and parameter are, and [architecture.md](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/architecture.md#workspace-policy-the-lb-deadman-button-is-mandatory-for-every-node-that-can-move-the-car) for the LB deadman rule.
-> **You'll be able to:** start the bridge, say exactly what a Lichtblick user can and cannot do to the car, and explain why nothing can be published through it.
+> **You'll be able to:** start the bridge, say exactly what a Lichtblick user can and cannot do to the car, and check that a car is view only.
 > **Time:** about 15 minutes.
 
-**foxglove_bridge** is a ready-made ROS2 program that lets a web app see the car's ROS graph over one WebSocket. The web app here is **Lichtblick**, an open-source robotics viewer (a fork of Foxglove Studio). Through the bridge it can plot any topic, draw the map and scan in 3D, read and change parameters, and call services, all from a browser.
+**foxglove_bridge** is a ready-made ROS2 program that lets a web app see the car's ROS graph over one WebSocket. The web app here is **Lichtblick**, an open-source robotics viewer (a fork of Foxglove Studio). Through the bridge it can plot any topic and draw the map and scan in 3D, all from a browser. It can only watch.
 
 It is installed from apt, not written by us. Its settings, launch file and safety test are in this repo's `web_dashboard` package; this page covers how a car runs it and what it lets people do. Examples are SFU Racerbot car 2's.
 
@@ -13,17 +13,17 @@ It is installed from apt, not written by us. Its settings, launch file and safet
 
 ## Highlights
 
-- **The whole graph, no ROS on the viewing machine.** Every topic, every node's parameters and every service, in a browser tab, through the site.
+- **Every topic, no ROS on the viewing machine.** Plots, 3D, raw messages and the node graph in a browser tab, through the site.
 - **Loopback only.** It listens on `127.0.0.1:8765`. It cannot be reached on the LAN or Tailscale at all. The only way in from off the car is the Cloudflare Tunnel, which sits behind Cloudflare Access.
+- **View only.** A Lichtblick user can't change a setting on the car or call a service (since December 25, 2026).
 - **Nothing can be published through it.** Client publishing is switched off entirely, so `/drive`, `/teleop`, `/ackermann_cmd`, `/joy` and `/commands/*` are out of reach. That was measured, not assumed — see [why](#why-clients-cannot-publish-anything). A test holds that line.
 - **No raw camera frames.** Raw images would cost about 7 MB/s per viewer through the tunnel, so only the compressed versions are offered.
-- **Every change it makes is recorded.** Parameter changes land on `/parameter_events`, which [race_diagnostics](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/run-diagnostics.md) now bags by default.
 
-**Honest limits:** it is much less fenced-in than the [web dashboard](web-dashboard.md). A Lichtblick user can change any parameter on any node and call any service. See [What it exposes](#what-it-exposes). The config was checked against foxglove_bridge 3.5.0 only.
+**Honest limits:** it can't show a node's parameters, because the bridge has one switch for reading and changing them. Read them with `ros2 param get` on the car, and tune from the [web dashboard](web-dashboard.md#live-parameter-tuning). A car stays on its old settings until someone updates it: [check that a car is view only](#check-that-a-car-is-view-only).
 
 ### Why it exists
 
-The web dashboard shows what the team decided to show. Lichtblick shows everything, which is what you want when the question is "what is on `/diagnostics` right now" or "what did `particle_filter`'s parameters end up as". Before this, answering those needed a laptop with ROS installed on the car's network.
+The web dashboard shows what the team decided to show. Lichtblick shows everything, which is what you want when the question is "what is on `/diagnostics` right now". Before this, answering that needed a laptop with ROS installed on the car's network.
 
 ---
 
@@ -107,21 +107,36 @@ Everything is set in `car/ros/web_dashboard/config/foxglove_bridge.yaml`, which 
 | A Lichtblick user can… | Scope |
 |---|---|
 | Subscribe to topics | All of them, **except** raw camera and raw depth images (see below) |
-| Publish to topics | **Nothing** — client publishing is off |
-| Read parameters | Every node |
-| **Change** parameters | **Every node** |
-| Call services | **Every service** |
+| Publish to topics | **Nothing** |
+| Read or change parameters | **Nothing** |
+| Call services | **Nothing** |
 | See the connection graph | Which node publishes and subscribes what |
 
-Read the bold rows twice. They are much broader than the web dashboard's [tuning panel](web-dashboard.md#live-parameter-tuning), which only reaches the nodes named in `tuning_nodes`, only the parameters those nodes advertise as tunable, within bounds each node enforces, behind a per-tab arm.
+Until December 25, 2026 the bridge also allowed parameters and services. Anyone with dashboard control could change any setting on any node, raise a driving node's top speed, or call `/slam_toolbox/reset` while a controller was driving, which the web dashboard refuses. They were switched off so that Lichtblick is a viewer and the web dashboard, with its [bounded tuning panel](web-dashboard.md#live-parameter-tuning), is the only page that changes a car.
 
-Through the bridge, someone can change a parameter on `ackermann_mux`, the VESC driver, `slam_toolbox`, or anything else, and call `/slam_toolbox/reset` while a controller is driving — which the dashboard refuses. What still protects the car:
+Three entries were taken out of `capabilities`: `parameters`, `parametersSubscribe` and `services`. **All three have to stay out.** The bridge gives `parametersSubscribe` the same permission as `parameters`, so leaving it in would still let a browser change settings.
 
-- SFU Racerbot car 2's driving nodes refuse `enable_deadman: false` at runtime, from any client, so the LB deadman cannot be switched off this way. **If your driving nodes have a deadman, make them refuse it at runtime too** — through the bridge, any parameter a node accepts is one click away.
-- Nobody can *publish* a drive command (next section).
-- Only people Cloudflare Access lets through the site can reach it at all.
+If your driving nodes have a deadman, make them refuse to switch it off at runtime anyway. A terminal on the car can still set any parameter a node accepts.
 
-So treat access to Lichtblick as "may reconfigure the running car", and keep the Access list to people you'd trust at the laptop.
+### Check that a car is view only
+
+A car follows this config only after it has the new version, `web_dashboard` is rebuilt and the bridge is restarted. **On the car**, with its workspace sourced:
+
+```bash
+ros2 param get /foxglove_bridge capabilities
+```
+
+**Working when:** it prints only `connectionGraph` and `assets`.
+
+**If it doesn't:** update the checkout, then rebuild and restart:
+
+```bash
+cd ~/racerbot-ws
+colcon build --symlink-install --packages-select web_dashboard
+sudo systemctl restart foxglove-bridge
+```
+
+Lichtblick's own Parameters and Service Call panels don't work after that, because the car refuses both.
 
 ### Why clients cannot publish anything
 
@@ -172,9 +187,9 @@ A renamed parameter in the YAML is silently ignored, and the bridge falls back t
 | Lichtblick connects but shows no topics | Bridge on a different `ROS_DOMAIN_ID` from the stack | Make both the same; see [Running it at boot](#running-it-at-boot) |
 | Lichtblick can't connect at all | Bridge not running, or the tunnel's `<car>-bridge-origin` hostname points somewhere else | `ss -tlnp \| grep 8765`; check the tunnel's public hostname entry |
 | No camera in Lichtblick | Only raw image topics exist, and they are hidden on purpose | Install `ros-jazzy-image-transport-plugins` (see [Before you start](#before-you-start)) |
+| "Server does not support parameters" or "… services" in Lichtblick | Working as intended: Lichtblick is view only | Tune from the web dashboard, or use `ros2 param` on the car |
 | "Server does not support clientPublish" in Lichtblick | Working as intended — nothing may be published | See [why](#why-clients-cannot-publish-anything); use RViz for a pose estimate |
 
 ## See also
 
 - [web-dashboard.md](web-dashboard.md#remote-access-through-the-site) — the rest of the remote site, and how the tunnel hostnames fit together
-- [run-diagnostics.md](https://github.com/sfu-racerbot/Racerbot-Car-2-Workspace/blob/main/docs/run-diagnostics.md#why-a-rosbag) — where parameter changes made through the bridge get recorded

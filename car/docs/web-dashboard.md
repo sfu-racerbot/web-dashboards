@@ -1448,7 +1448,7 @@ car/ros/web_dashboard/
 │   └── dashboard_node.py    # ROS2 node; starts the server in server.py
 ├── config/
 │   ├── web_dashboard.yaml   # GENERIC defaults; a car's YAML goes on top (car_config:=)
-│   └── foxglove_bridge.yaml # the Advanced dashboard's bridge (clientPublish OFF)
+│   └── foxglove_bridge.yaml # the Advanced dashboard's bridge (view only)
 ├── launch/
 │   ├── web_dashboard_launch.py    # car_config:=<your YAML>
 │   └── foxglove_bridge_launch.py  # started at boot by car/systemd/foxglove-bridge.service

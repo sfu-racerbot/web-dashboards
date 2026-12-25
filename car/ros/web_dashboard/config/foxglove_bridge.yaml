@@ -16,18 +16,27 @@ foxglove_bridge:
     # Loopback only. The only way in from off the car is the Cloudflare
     # Tunnel (<car>-bridge-origin.<your domain> -> 127.0.0.1:8765), which
     # sits behind Cloudflare Access. Nothing on the LAN or Tailscale can
-    # reach it directly -- deliberately, because what it exposes (below)
-    # is far broader than the web dashboard.
+    # reach it directly.
     address: 127.0.0.1
     port: 8765
     tls: false            # TLS ends at Cloudflare; the hop to here is loopback
 
-    # --- What a client may do ---
-    # parameters         read AND set parameters on any node
-    # parametersSubscribe  be told when a parameter changes
-    # services           call any service
+    # --- What a client may do: watch, and nothing else ---
     # connectionGraph    see which node publishes/subscribes what
     # assets             fetch package:// meshes and URDFs (asset_uri_allowlist)
+    #
+    # Subscribing to topics needs no capability; topic_whitelist below decides.
+    #
+    # Left out on purpose (view only, decided 2026-12-25). Before that a
+    # Lichtblick user could change any setting on any node and call any
+    # service, /slam_toolbox/reset included, on a moving car:
+    #   parameters           read AND set parameters. The bridge has no
+    #                        read-only version, so reading them goes too.
+    #   parametersSubscribe  the bridge treats this as the SAME permission as
+    #                        `parameters`: on its own it still lets a client
+    #                        set them (3.4.3 and 3.6.0 source).
+    #   services             call services.
+    # Tune from the simple dashboard, which bounds every change.
     #
     # clientPublish is DELIBERATELY ABSENT. NEVER ADD IT BACK.
     #
@@ -45,7 +54,7 @@ foxglove_bridge:
     # price is that Lichtblick cannot publish /initialpose either; set the
     # pose estimate from RViz on the car's network instead.
     # See car/docs/foxglove-bridge.md, "Why clients cannot publish anything".
-    capabilities: [parameters, parametersSubscribe, services, connectionGraph, assets]
+    capabilities: [connectionGraph, assets]
 
     # Kept as a second line of defence for the day a bridge version does
     # enforce it. On 3.5.0 it does nothing -- the capability above is what
@@ -69,9 +78,9 @@ foxglove_bridge:
     # the MJPEG stream on <car>-cam-origin is unaffected.
     topic_whitelist: ['^(?!.*/(image|image_raw|image_rect|image_rect_raw|image_mono|image_color|image_rect_color|theora|zstd)$).*$']
 
-    # Every service and every parameter, as asked for. This is broader than
-    # the web dashboard's bounded tuning panel: see car/docs/foxglove-bridge.md,
-    # "What it exposes", before widening who can reach the tunnel hostname.
+    # Neither of these does anything while the parameters and services
+    # capabilities are off (above). They are the bridge's defaults, not a
+    # permission.
     service_whitelist: ['.*']
     param_whitelist: ['.*']
 
