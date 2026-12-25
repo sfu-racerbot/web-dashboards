@@ -143,7 +143,7 @@ export async function gate(
   return { pass: false, response: text(401, `open this dashboard from OnePortal: ${origin}/`) };
 }
 
-/** Routes that can change the car: the control link, and the bridge (parameters and services). */
+/** Routes that need control: the control link, and the bridge (view only once a car is updated; older cars still take parameters and services). */
 export function needsControl(route: Route): boolean {
   return route.kind === "control" || route.kind === "bridge";
 }

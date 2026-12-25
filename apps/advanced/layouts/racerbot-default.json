@@ -88,16 +88,6 @@
       "diffMethod": "custom",
       "diffEnabled": false,
       "showFullMessageForDiff": false
-    },
-    "Parameters!racerbot-params": {
-      "lichtblickPanelTitle": "Parameters"
-    },
-    "CallService!racerbot-service": {
-      "lichtblickPanelTitle": "Service call (read-only example)",
-      "serviceName": "/pure_pursuit_node/get_parameters",
-      "requestPayload": "{\n  \"names\": [\"max_speed\", \"lookahead_distance\"]\n}",
-      "layout": "vertical",
-      "buttonText": "Call"
     }
   },
   "globalVariables": {},
@@ -117,17 +107,7 @@
         "direction": "column",
         "splitPercentage": 40,
         "first": "Plot!racerbot-speed",
-        "second": {
-          "direction": "row",
-          "splitPercentage": 50,
-          "first": "RawMessages!racerbot-intent",
-          "second": {
-            "direction": "column",
-            "splitPercentage": 60,
-            "first": "Parameters!racerbot-params",
-            "second": "CallService!racerbot-service"
-          }
-        }
+        "second": "RawMessages!racerbot-intent"
       }
     }
   }

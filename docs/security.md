@@ -41,7 +41,7 @@ Per-person, per-car permissions live in OnePortal (`https://oneportal.sighton.ca
    - **No cookie, or older than that:** a page load is sent to OnePortal's `/dashboard/refresh`. OnePortal issues a fresh pass with the person's current role, or refuses. Anything else gets `401`.
    - OnePortal refuses, is down or does not answer within 5 seconds: no access. It fails closed.
    - So a permission change in OnePortal applies within 15 minutes.
-4. **`/control` and `/bridge` need the control role.** The bridge counts as a write path because Lichtblick can set parameters and call services through it. A viewer gets `403 You can view this car but not change it`. The simple page asks `/<car>/access` for its role and hides the write controls for viewers. Hiding them is only for clarity; the Worker's refusal is the real lock.
+4. **`/control` and `/bridge` need the control role.** Since December 25, 2026 the bridge is view only: the car refuses to change parameters or call services through it. It keeps the control role because a car that hasn't been updated still allows both ([check a car](../car/docs/foxglove-bridge.md#check-that-a-car-is-view-only)). A viewer gets `403 You can view this car but not change it`. The simple page asks `/<car>/access` for its role and hides the write controls for viewers. Hiding them is only for clarity; the Worker's refusal is the real lock.
 5. **`REQUIRE_ONEPORTAL`** is a Worker variable set on the Worker, not in `wrangler.jsonc`:
    - `"1"` (in fact any value but unset, empty or `"0"`, so a typo fails closed) makes OnePortal the only way in. `/` redirects to OnePortal, and `/api/cars` answers `403`.
    - Unset, Access alone still gives full access, as before. This exists for the staged rollout only.

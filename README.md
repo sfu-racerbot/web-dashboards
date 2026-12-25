@@ -8,7 +8,7 @@ Open **https://dashboard.sfuracerbot.ca**, log in with your team email, and pick
 
 | Simple dashboard | On a phone | Advanced dashboard (Lichtblick) |
 |---|---|---|
-| ![The simple dashboard: a map of an oval track, the car, its LiDAR points and planned path, with telemetry in a sidebar](docs/images/simple-dashboard.png) | ![The simple dashboard on a phone: the map fills the screen with a status strip on top](docs/images/simple-phone.png) | ![Lichtblick with the team layout: a 3D view, camera, a speed plot, drive intent, parameters and a service call](docs/images/advanced-dashboard.png) |
+| ![The simple dashboard: a map of an oval track, the car, its LiDAR points and planned path, with telemetry in a sidebar](docs/images/simple-dashboard.png) | ![The simple dashboard on a phone: the map fills the screen with a status strip on top](docs/images/simple-phone.png) | ![Lichtblick with the team layout: a 3D view, camera, a speed plot and drive intent. The parameters and service call panels in this picture are no longer in the layout](docs/images/advanced-dashboard.png) |
 
 *Screenshots are from the [mock car](tools/mock-car/) used for development, not a real run.*
 
@@ -41,7 +41,7 @@ Open **https://dashboard.sfuracerbot.ca**, log in with your team email, and pick
 |---|---|---|
 | What it is | The team's own dashboard, built for the car | [Lichtblick](https://github.com/lichtblick-suite/lichtblick), the open-source fork of Foxglove Studio |
 | Shows | Map, LiDAR, pose, drive intent and decision log, speed and steering, camera, stopwatch, CPU/temperature | Every ROS 2 topic, in 3D, plots, images and raw messages |
-| Can change | Driving parameters (after arming), stop a driving process, delete a saved map, reset SLAM | Any node's parameters; call services; publish nothing |
+| Can change | Driving parameters (after arming), stop a driving process, delete a saved map, reset SLAM | Nothing: it is view only |
 | Runs on | Any current browser, phone included | Chrome or Edge on a laptop |
 | Best for | Trackside, and everyone watching | Engineers digging into a problem |
 
@@ -160,7 +160,7 @@ Advanced needs Lichtblick built once first (`apps/advanced/build.sh`, a few minu
 | [car/README.md](car/README.md) | Setting up a car: building the ROS packages, your car's YAML, the tunnel, the bridge at boot, checking every hop, running the tests |
 | [docs/car-1-setup.md](docs/car-1-setup.md) | Bringing Car 1 (`rb1`) online: the same steps with Car 1's names filled in |
 | [car/docs/web-dashboard.md](car/docs/web-dashboard.md) | Using the Simple dashboard, and how its car side works: every panel, tuning and the `live_tunable_spec` contract, the wire contract |
-| [car/docs/foxglove-bridge.md](car/docs/foxglove-bridge.md) | What the Advanced dashboard can and cannot do to a car, and why nothing can be published |
+| [car/docs/foxglove-bridge.md](car/docs/foxglove-bridge.md) | What the Advanced dashboard shows, why it is view only, and how to check a car |
 | [car/docs/usb-camera-livestream.md](car/docs/usb-camera-livestream.md) | The camera stream |
 | [TEST_QUALITY_STANDARDS.md](TEST_QUALITY_STANDARDS.md) | Writing or changing any test in this repo |
 | [docs/cloudflare-setup.md](docs/cloudflare-setup.md) | Setting up Cloudflare, connecting the repo, adding a car, giving or removing access |
