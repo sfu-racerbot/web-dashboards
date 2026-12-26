@@ -27,7 +27,7 @@ The car never talks to the internet directly. It opens one outgoing connection t
 |---|---|---|---|---|
 | `dashboard_node` | 8080 | The Simple dashboard's data: map, LiDAR, pose, tuning, processes, saved maps | **by hand** | [`ros/web_dashboard`](ros/web_dashboard/) |
 | `usb_cam_stream` | 9090 | The camera, as an MJPEG video stream | **by hand** | [`ros/usb_cam_stream`](ros/usb_cam_stream/) |
-| `foxglove_bridge` | 8765 | The Advanced dashboard (Lichtblick): every ROS 2 topic, service and parameter | **at boot** — the only service this repo installs | `apt`, configured by [`ros/web_dashboard`](ros/web_dashboard/) |
+| `foxglove_bridge` | 8765 | The Advanced dashboard (Lichtblick), view only: every ROS 2 topic except raw images | **at boot** — the only service this repo installs | `apt`, configured by [`ros/web_dashboard`](ros/web_dashboard/) |
 | `cloudflared` | none | The tunnel: carries the site's requests to the three ports above | at boot | `apt`, installed by [`cloudflared/install.sh`](cloudflared/install.sh) |
 
 A **tunnel** is a program on the car that keeps an outgoing connection open to Cloudflare. Requests for the car's three hostnames (`<car>-dash-origin.<your domain>` and so on) travel down it to `localhost:8080`, `:8765` and `:9090`. No port is opened on the car's router or firewall.
@@ -294,7 +294,7 @@ This was measured, not assumed: on foxglove_bridge 3.5.0, with `clientPublish` o
 
 `/initialpose` is off too, as a consequence. Re-seeding localization under a moving controller gives it a confidently wrong position, which is more dangerous than no position. Seed it from RViz on the car.
 
-**Lichtblick can still set parameters and call services** without the Simple dashboard's arming step. A service call like `/slam_toolbox/reset` goes through with no "is anything driving?" check. Keep the Access list to people you'd trust at the laptop; for a watch-only Advanced, remove `parameters` and `services` from `capabilities` in the bridge YAML.
+**Lichtblick is view only.** It can't change a setting or call a service either: `parameters`, `parametersSubscribe` and `services` are left out of `capabilities` in the bridge YAML, and the same test fails if one comes back. Tune from the Simple dashboard. A car that hasn't been updated since December 25, 2026 still allows both; [check yours](docs/foxglove-bridge.md#check-that-a-car-is-view-only).
 
 **The Simple dashboard's write paths are bounded, not locked.** Tuning, stopping a process, resetting SLAM and deleting a saved run all reach the car. Read the [security note](docs/web-dashboard.md#security-note), and switch off any you don't want in your car YAML (`enable_tuning`, `enable_process_control`, `enable_slam_reset`, `enable_map_delete`).
 

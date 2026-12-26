@@ -4,7 +4,7 @@
 > **Read first:** [../../docs/decisions.md](../../docs/decisions.md#lichtblick-tag-subpath-deep-link-layout) for why this tag and how it was checked.
 > **What's in it:** how Lichtblick gets built and shipped, the default layout, and every name in it that still needs confirming on the car.
 
-**Advanced** is [Lichtblick](https://github.com/lichtblick-suite/lichtblick) (MPL-2.0; the open-source fork of Foxglove Studio), served at `/<car>/advanced/` and connected to the car's `foxglove_bridge` through `/<car>/bridge`. It sees every ROS 2 topic, service and parameter. No Foxglove account or service is involved: the browser talks to this site, and the site to the car.
+**Advanced** is [Lichtblick](https://github.com/lichtblick-suite/lichtblick) (MPL-2.0; the open-source fork of Foxglove Studio), served at `/<car>/advanced/` and connected to the car's `foxglove_bridge` through `/<car>/bridge`. It shows every ROS 2 topic except raw images, and it is view only. No Foxglove account or service is involved: the browser talks to this site, and the site to the car.
 
 **It needs Chrome or Edge.** Lichtblick's web build checks for a Chromium browser and shows a compatibility warning in any other.
 
@@ -51,13 +51,13 @@ Lichtblick keeps each person's layouts in their own browser. This file is what a
 | Image | `/camera/camera/color/image_raw/compressed` | **TODO.** The car publishes the RealSense's raw image on `/camera/camera/color/image_raw`; a `/compressed` version exists only if `image_transport`'s compressed plugin is installed on the car. The USB camera node publishes no ROS topic at all. The panel's title says TODO until this is confirmed |
 | Plot | commanded `/ackermann_cmd.drive.speed` vs measured `/odom.twist.twist.linear.x` | Yes |
 | Raw Messages | `/drive_intent` (JSON in `.data`) | Yes |
-| Parameters | every node's parameters | Yes (a panel, no names needed) |
-| Service Call | `/pure_pursuit_node/get_parameters` for `max_speed` and `lookahead_distance` — read-only | Yes: every rclpy node offers it, and `pure_pursuit_node` is in the dashboard's `tuning_nodes` |
 
 **Also TODO:** the particle filter's particle cloud topic (not named anywhere in the car repo's docs). `foxglove_bridge` itself is settled: its config and launch file are this repo's `car/ros/web_dashboard` package, and it runs at boot from `car/systemd/` ([car/docs/foxglove-bridge.md](../../car/docs/foxglove-bridge.md)).
 
 ## Safety note
 
-**Lichtblick cannot publish to any topic.** The car's `foxglove_bridge` runs with the `clientPublish` capability removed ([`car/ros/web_dashboard/config/foxglove_bridge.yaml`](../../car/ros/web_dashboard/config/foxglove_bridge.yaml)), and a test fails if it is ever added back. That is deliberate: measured 2026-09-27 on foxglove_bridge 3.5.0, with `clientPublish` on, `client_topic_whitelist` is **not enforced** — a client's `/drive` reached `ackermann_mux`, skipping every driving node's LB deadman. So Lichtblick cannot set a pose estimate (`/initialpose`) either; use RViz on the car's network for that.
+**Lichtblick is view only.** The car's `foxglove_bridge` allows no publishing, no parameters and no services ([`car/ros/web_dashboard/config/foxglove_bridge.yaml`](../../car/ros/web_dashboard/config/foxglove_bridge.yaml)), and a test fails if any of them is added back. So don't add a Parameters, Service Call, Publish or Teleop panel to the default layout: they don't work. People whose browser saved the old layout still see the first two, and can remove them or pick the default again.
 
-It **can** set any node's parameters and **call** any service, with no arming step and none of the simple dashboard's guards — including `/slam_toolbox/reset` while a controller drives. Treat Advanced as an engineering tool, not a trackside one. See [car/docs/foxglove-bridge.md](../../car/docs/foxglove-bridge.md#what-it-exposes).
+Publishing matters most. Measured 2026-09-27 on foxglove_bridge 3.5.0, with `clientPublish` on, `client_topic_whitelist` is **not enforced**: a client's `/drive` reached `ackermann_mux`, skipping every driving node's LB deadman. So Lichtblick cannot set a pose estimate (`/initialpose`) either; use RViz on the car's network for that.
+
+Parameters and services were switched off on December 25, 2026. Tune from the simple dashboard. A car that hasn't been updated since then still allows both: [check a car](../../car/docs/foxglove-bridge.md#check-that-a-car-is-view-only).

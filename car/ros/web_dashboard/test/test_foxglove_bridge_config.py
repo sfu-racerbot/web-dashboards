@@ -1,5 +1,5 @@
 """
-config/foxglove_bridge.yaml: what a Lichtblick client can publish and see.
+config/foxglove_bridge.yaml: what a Lichtblick client can do and see.
 
 The client-publish check is the safety-relevant half (A8): a client able
 to publish /drive, /teleop, /ackermann_cmd or /commands/* would drive the
@@ -120,7 +120,7 @@ def test_everything_else_is_offered(topic):
 
 
 # --------------------------------------------------------------------------
-# Where it listens, and what the prompt asked to be open
+# Where it listens, and what a client may do besides subscribing
 # --------------------------------------------------------------------------
 
 def test_it_listens_on_loopback_8765_only():
@@ -130,13 +130,23 @@ def test_it_listens_on_loopback_8765_only():
     assert params['port'] == 8765
 
 
-def test_services_and_parameters_are_open_and_foxglove_cloud_is_off():
-    params = _params()
-    for capability in ('parameters', 'parametersSubscribe', 'services'):
-        assert capability in params['capabilities']
-    assert params['service_whitelist'] == ['.*']
-    assert params['param_whitelist'] == ['.*']
-    assert params['remote_access'] is False
+def test_a_client_can_only_watch():
+    """View only (decided 2026-12-25): no settings, no service calls.
+
+    An exact list, so a capability a later bridge version adds has to be
+    chosen here too. Oracle: the bridge's own source, ros-v3.4.3 and
+    ros-v3.6.0 (processCapabilities): 'parameters' and 'parametersSubscribe'
+    both turn on the one Parameters permission, which covers setting them,
+    so neither may stay. A server from foxglove-sdk 0.25.1 and 0.28.0 (the
+    versions inside bridges 3.4.1 and 3.6.0) with neither Parameters nor
+    Services refused setParameters and a service call; with them, both
+    arrived.
+    """
+    assert sorted(_params()['capabilities']) == ['assets', 'connectionGraph']
+
+
+def test_foxglove_cloud_is_off():
+    assert _params()['remote_access'] is False
 
 
 def test_every_regex_compiles():

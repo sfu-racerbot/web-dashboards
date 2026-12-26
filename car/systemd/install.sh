@@ -16,7 +16,8 @@
 # script installed racerbot-dashboard, racerbot-camera and
 # racerbot-foxglove-bridge; see car/README.md for removing those.
 #
-# The bridge cannot move the car: browsers can publish to no topic at all
+# The bridge is view only: browsers can publish to no topic, set no parameter
+# and call no service
 # (config/foxglove_bridge.yaml in web_dashboard, and its test).
 set -euo pipefail
 
